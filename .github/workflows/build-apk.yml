@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Touti Maroc
     runs-on: ubuntu-latest
 
     steps:
@@ -20,49 +20,60 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle 9.8.2
+      - name: Setup Gradle 8.13
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '9.8.2'
+          gradle-version: '8.13'
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
-          packages: platform-tools
 
-      - name: Install Android SDK 37
+      - name: Install Android SDK 36
         run: |
           sdkmanager --install \
-            "platforms;android-37" \
-            "build-tools;37.0.0"
+            "platforms;android-36" \
+            "build-tools;36.0.0"
 
-      - name: Extract game project
+      - name: Extract Touti Maroc project
         run: |
           mkdir -p unpack
           unzip -q ToutiMaroc_Pro_Full_Project_v3.zip -d unpack
-          test -f unpack/ToutiMaroc_Pro/settings.gradle
+
+          test -f unpack/ToutiMaroc_Pro/build.gradle
           test -f unpack/ToutiMaroc_Pro/app/build.gradle
 
-      - name: Build Touti Maroc
+      - name: Fix Android project versions
+        run: |
+          sed -i "s/9.6.0/8.13.2/" \
+            unpack/ToutiMaroc_Pro/build.gradle
+
+          sed -i "s/compileSdk 37/compileSdk 36/" \
+            unpack/ToutiMaroc_Pro/app/build.gradle
+
+          grep -n "com.android.application" \
+            unpack/ToutiMaroc_Pro/build.gradle
+
+          grep -n "compileSdk" \
+            unpack/ToutiMaroc_Pro/app/build.gradle
+
+      - name: Build APK
         run: |
           gradle -p unpack/ToutiMaroc_Pro \
+            assembleDebug \
             --no-daemon \
-            --stacktrace \
-            assembleDebug
+            --stacktrace
 
       - name: Verify APK
         run: |
           test -f unpack/ToutiMaroc_Pro/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh unpack/ToutiMaroc_Pro/app/build/outputs/apk/debug/
+          ls -lh unpack/ToutiMaroc_Pro/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload APK
+      - name: Upload Touti Maroc APK
         uses: actions/upload-artifact@v4
         with:
           name: ToutiMaroc-APK
